@@ -2068,3 +2068,6 @@ for line in sys.stdin:
         assert!(!path.exists());
     }
 }
+
+#[cfg(all(test, unix))]
+mod adapter_test;
