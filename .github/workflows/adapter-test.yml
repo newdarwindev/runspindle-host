@@ -1,5 +1,4 @@
-# Planned contents: Session launch/reconnect/lost acknowledgement and capture capability tests; not implemented.
-# Current scope: explicit blocked gate, no product success claimed.
+---
 name: adapter-test
 on:
   push:
@@ -11,12 +10,33 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  acceptance-blocked:
-    runs-on: [self-hosted, linux, x64, runspindle-isolated, strix]
+  synthetic-lifecycle:
+    runs-on: ["${{ format('runspindle-strix-direct-{0}-{1}-synthetic-lifecycle', github.run_id, github.run_attempt) }}"]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Require implementation and acceptance
-        run: python3 tools/acceptance_gate.py adapter-test
+      - name: Score synthetic adapter lifecycle
+        run: |
+          cargo test --locked --offline --lib \
+            native::adapter_test::synthetic_lifecycle_scored_outside_host -- --exact --nocapture
+      - name: Report qualification scope
+        if: ${{ always() }}
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
+          Synthetic scope: synthetic stdio peer, Host adapter and SQLite journal.
+
+          | Product evidence | State |
+          | --- | --- |
+          | Actual pinned native app-server transport (#8) | Pending |
+          | macOS/Linux capability qualification (#9) | Pending |
+          | Authenticated API-key lifecycle (#4) | Pending |
+          SUMMARY
+          printf '\nSource and toolchain\n\n' >> "$GITHUB_STEP_SUMMARY"
+          {
+            git rev-parse HEAD
+            rustc --version
+            python3 --version
+            sha256sum Cargo.lock fixtures/fake-app-server.py src/native/adapter_test.rs
+          } >> "$GITHUB_STEP_SUMMARY"

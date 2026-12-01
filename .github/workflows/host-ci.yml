@@ -1,5 +1,4 @@
-# Planned contents: Linux and macOS native adapter checks; not implemented.
-# Current scope: scaffold structure only, not the planned product checks.
+---
 name: host-ci
 on:
   push:
@@ -12,11 +11,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   scaffold-structure:
-    runs-on: [self-hosted, linux, x64, runspindle-isolated, strix]
+    runs-on: ["${{ format('runspindle-strix-direct-{0}-{1}-scaffold-structure', github.run_id, github.run_attempt) }}"]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Validate scaffold only
+      - name: Validate scaffold structure
         run: python3 tools/check_scaffold.py
