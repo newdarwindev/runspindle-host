@@ -65,3 +65,30 @@ A further PR #15-dependent setup-cleanup candidate establishes owned-child clean
 before fallible I/O worker setup. See [the setup mapping](../specs/observed-child-shutdown.md#fallible-worker-setup-candidate).
 The authored synthetic subprocess tests and mutation require new exact-source Rust
 verification; earlier wire/ownership results do not qualify this revision.
+
+## Pinned release metadata recheck
+
+The existing `native_probe` passed twice on macOS 27.2 arm64 with Rust
+1.94.1 and Host commit `07e8d2506555fd2760754949cd464e27dd36ba13`.
+The probe was built with `cargo build --locked --offline --example native_probe`.
+The two runs used separate scratch directories, an empty environment,
+and a macOS sandbox that blocked networking and access to the user's home.
+A control connected to a disposable loopback listener outside the sandbox
+and received an OS permission error when it tried the same connection inside.
+
+The [official Codex 0.169.0 release](https://github.com/openai/codex/releases/tag/rust-v0.169.0)
+published `codex-aarch64-apple-darwin.zst` with SHA-256
+`0fcd047383b9be970883153020d7ad3fe2a4c07e65f88f8d7185e0d2b126c604`.
+The decompressed executable matched the existing Host pin
+`739cda86e15d30a6e2b40cf8dcbbfb988aaf48b305b27065573bb8e9fd41d002`.
+The annotated release tag resolves to the protocol's source pin
+`d32063f96c2dff1dc96af839b3952abb6acfeda4`. Reproducible correspondence
+between the source and the executable remains unverified.
+
+Each run negotiated the pinned protocol, created one empty thread with a
+36-byte ID, and read back that exact ID. A separate process verified the
+same ID and full binding in both SQLite journals. The probe removed each
+session directory and its journal, and the launcher removed the empty
+scratch directory. [Host #8](https://github.com/newdarwindev/runspindle-host/issues/8)
+still requires actual pinned-turn and item conformance, lost-reply recovery,
+and observed cancellation.
