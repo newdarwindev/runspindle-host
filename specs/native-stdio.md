@@ -197,3 +197,19 @@ still available through the notice consumer.
 Scripted subprocess tests check the independently recorded `thread/read` count,
 closed-session rejection, and the order of retained notices. The mutation suite
 removes the pre-reply notice check to exercise the negative regression.
+
+### Negotiated notification delivery
+
+For protocol 0.169.0, Host uses the pinned `InitializeParams` capability
+`optOutNotificationMethods` to ask the peer to omit six methods on this
+dedicated connection. The methods are `remoteControl/status/changed`,
+`account/rateLimits/updated`, `thread/status/changed`, `thread/tokenUsage/updated`,
+`item/agentMessage/delta` and `warning`. The public app-server protocol defines
+each method at the pinned source revision. Host consumes the thread, turn and
+item lifecycle notices for this binding. This connection does not collect
+warning text, streamed output, usage or account-status telemetry.
+
+The receive path still rejects an unsolicited method, including one that the
+peer was asked to omit. Existing frame bounds, exact thread and turn checks,
+durable receive reservations and interruption authority apply to the lifecycle
+notices the peer delivers.
