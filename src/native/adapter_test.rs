@@ -180,6 +180,20 @@ fn synthetic_lifecycle_scored_outside_host() {
             .lines()
             .map(|line| serde_json::from_str(line).unwrap())
             .collect();
+        assert_eq!(
+            requests[0]["params"]["capabilities"],
+            json!({
+                "experimentalApi": false,
+                "optOutNotificationMethods": [
+                    "account/rateLimits/updated",
+                    "item/agentMessage/delta",
+                    "remoteControl/status/changed",
+                    "thread/status/changed",
+                    "thread/tokenUsage/updated",
+                    "warning"
+                ]
+            }),
+        );
         let methods: Vec<&str> = requests
             .iter()
             .map(|r| r["method"].as_str().unwrap())

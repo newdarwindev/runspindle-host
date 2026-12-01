@@ -672,7 +672,26 @@ impl StdioSession {
         if self.initialized {
             return Err(WireError::Unexpected);
         }
-        let reply = self.rpc("initialize", json!({"clientInfo":{"name":"runspindle-host","version":"0.0.0"},"capabilities":{"experimentalApi":false}}))?;
+        // Host consumes identity and terminal notices. Ask the pinned peer to omit
+        // these separately documented ancillary notifications on this connection.
+        // If it sends one anyway, the normal receive path still fails closed.
+        let reply = self.rpc(
+            "initialize",
+            json!({
+                "clientInfo": {"name":"runspindle-host","version":"0.0.0"},
+                "capabilities": {
+                    "experimentalApi": false,
+                    "optOutNotificationMethods": [
+                        "account/rateLimits/updated",
+                        "item/agentMessage/delta",
+                        "remoteControl/status/changed",
+                        "thread/status/changed",
+                        "thread/tokenUsage/updated",
+                        "warning"
+                    ]
+                }
+            }),
+        )?;
         if !reply["userAgent"]
             .as_str()
             .and_then(|agent| agent.split(' ').next())
@@ -1079,6 +1098,22 @@ for line in sys.stdin:
             .spawn()
             .unwrap();
         (StdioSession::from_child(child, directory).unwrap(), ledger)
+    }
+
+    #[test]
+    fn native_unexpected_notice_after_opt_out_still_poisons() {
+        for method in ["remoteControl/status/changed", "unknown/notice"] {
+            let (mut peer, _) = scripted(&format!(
+                "  print(json.dumps({{'method':'{method}','params':{{}}}}),flush=True)\n  print(json.dumps({{'id':r['id'],'result':{{'thread':{{'id':'native-123'}}}}}}),flush=True)"
+            ));
+            peer.initialize().unwrap();
+            assert_eq!(peer.start_empty_thread().as_deref(), Ok("native-123"));
+            assert_eq!(
+                peer.next_notice("native-123"),
+                Some(Err(WireError::Unsupported))
+            );
+            assert_eq!(peer.read_thread("native-123"), Err(WireError::Closed));
+        }
     }
 
     #[test]
