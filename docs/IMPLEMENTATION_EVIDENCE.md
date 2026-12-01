@@ -92,3 +92,18 @@ session directory and its journal, and the launcher removed the empty
 scratch directory. [Host #8](https://github.com/newdarwindev/runspindle-host/issues/8)
 still requires actual pinned-turn and item conformance, lost-reply recovery,
 and observed cancellation.
+
+### Lost start reply and process restart
+
+The probe's `--lost-start` mode uses the same pinned release and sandbox. It
+withholds the start reply at the adapter boundary after the actual peer has
+created an empty thread and returned the same identity on readback. The
+first process and server exit, then a new process opens the same journals
+and initializes a new pinned server. Reconciliation and repeat submission
+retain `Unknown`. The peer-call record contains one start and no recovery
+RPCs. A separate SQLite reader verifies the exact binding, the missing
+native ID, and the retained launch reservation under the new owner. The
+run removes its session directories, journals and peer-call record.
+
+This exercises the no-relaunch behavior after losing the only known native
+identity. Operation-scoped discovery of that lost thread remains unqualified.
