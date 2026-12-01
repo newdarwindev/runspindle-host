@@ -49,7 +49,21 @@ for path in (root / ".github/workflows").glob("*.yml"):
         and hashlib.sha256(path.read_bytes()).hexdigest()
         == "08bf4dce3a28387897bf1c993acdd24cdd51dedc720abe48065db31be3c57fa6"
     )
-    assert lanes and (direct_host or all(lane in allowed_lanes for lane in lanes)), path
+    focused = {
+        "host-ci.yml": "scaffold-structure",
+        "adapter-test.yml": "synthetic-lifecycle",
+    }.get(path.name)
+    if focused is not None:
+        label = (
+            "${{ format('runspindle-strix-direct-{0}-{1}-"
+            + focused
+            + "', github.run_id, github.run_attempt) }}"
+        )
+        assert lanes == [f'["{label}"]'], path
+    else:
+        assert lanes and (
+            direct_host or all(lane in allowed_lanes for lane in lanes)
+        ), path
     assert "pull_request_target:" not in text and "pull_request:" not in text, path
     assert "persist-credentials: false" in text, path
     assert "contents: read" in text, path
