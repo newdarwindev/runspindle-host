@@ -107,3 +107,29 @@ run removes its session directories, journals and peer-call record.
 
 This exercises the no-relaunch behavior after losing the only known native
 identity. Operation-scoped discovery of that lost thread remains unqualified.
+
+### Native turn completion and interruption
+
+The pinned executable also ran two authorized text turns through Host with
+a scripted local Responses endpoint. The macOS sandbox permitted only the
+fixture port and denied a connection to a second reachable listener. Each
+run used an empty home and sent one request without credentials. The
+fixture emitted a complete response in one case and observed the peer
+disconnect before it sent a completion in the other.
+
+On the previous Host transport both probes retained a receive fence, zero
+items and no native terminal. A separate wire observation identified
+`remoteControl/status/changed` as the first unsupported notice. At
+`b8fadb001f8292c4957e773aead3a17e95523e89`, negotiated notification
+delivery left the normal receive checks in place. An independent SQLite
+reader found two completed items and the native terminal `Completed`
+in the first run. In the second run it found an interrupt acknowledgement
+before terminal observation, then one completed item and `Cancelled`.
+Both journals remained bound to the original native thread. Task execution
+stayed `Acknowledged` in all four runs and every probe directory was removed.
+
+The sealed local receipt for all four runs has SHA-256
+`2e65978bdc44ce8b382ef0ff331bc6c81f4f0c4f45642da14e64e67ec5359022`.
+Removing one negotiated method made the independent request transcript
+test fail. The receive regression also verifies that a peer which sends
+an omitted or unknown notification still closes the transport.
