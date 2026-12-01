@@ -55,12 +55,15 @@ for path in (root / ".github/workflows").glob("*.yml"):
     }.get(path.name)
     if focused is not None:
         label = (
-            "${{ format('runspindle-strix-direct-{0}-{1}-" + focused
+            "${{ format('runspindle-strix-direct-{0}-{1}-"
+            + focused
             + "', github.run_id, github.run_attempt) }}"
         )
         assert lanes == [f'["{label}"]'], path
     else:
-        assert lanes and (direct_host or all(lane in allowed_lanes for lane in lanes)), path
+        assert lanes and (
+            direct_host or all(lane in allowed_lanes for lane in lanes)
+        ), path
     assert "pull_request_target:" not in text and "pull_request:" not in text, path
     assert "persist-credentials: false" in text, path
     assert "contents: read" in text, path

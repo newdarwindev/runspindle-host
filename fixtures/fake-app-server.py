@@ -1,11 +1,11 @@
 """A credential-free app-server fixture and independent OS wait observer."""
 
 import json
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 
