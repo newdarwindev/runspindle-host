@@ -13,7 +13,7 @@
   "native_transport_candidate": {
     "durable_bridge_scripted": "passed_actual_SQLite_fresh_process_negative_tests",
     "durable_native_binding": "passed_empty_thread_SQLite_independent_process_readback_twice",
-    "durable_native_recovery": "blocked_actual_ephemeral_restart_and_operation_discovery",
+    "durable_native_recovery": "blocked_pinned_ephemeral_start_has_no_persistent_operation_to_thread_lookup;see_docs/native-lost-start-protocol-gap.md",
     "evidence": "docs/native-transport-tests.json",
     "implementation": "bounded_stdio_with_session_preparation_durable_identity_bridge",
     "native_bridge_interrupt": "unsupported",
