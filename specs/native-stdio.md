@@ -52,6 +52,10 @@ thread/read remains Unknown across restart with no relaunch. The bridge's local
 observation counter is not a native event sequence. Native execution and broader
 acceptance remain blocked.
 
+The exact [lost-start protocol gap](../docs/native-lost-start-protocol-gap.md)
+records why the pinned ephemeral `thread/start` cannot be rediscovered from a
+fresh worker by the original operation when its reply and ID were lost.
+
 Reproduce scripted tests and mutations with `python3 tools/validate.py` in the
 prepared isolated lane. For the opt-in macOS metadata probe, build with
 `cargo build --offline --locked --example native_probe`, then invoke
