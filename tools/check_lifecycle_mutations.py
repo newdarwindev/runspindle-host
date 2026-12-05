@@ -47,7 +47,9 @@ observed = []
 with tempfile.TemporaryDirectory(prefix="runspindle-host-lifecycle-target-") as build:
     dependency_target = Path(build) / "target"
     for name, before, after, test in MUTATIONS:
-        with tempfile.TemporaryDirectory(prefix="runspindle-host-mutation-") as temporary:
+        with tempfile.TemporaryDirectory(
+            prefix="runspindle-host-mutation-"
+        ) as temporary:
             target = Path(temporary)
             shutil.copy2(ROOT / "Cargo.toml", target)
             shutil.copy2(ROOT / "Cargo.lock", target)
@@ -60,8 +62,14 @@ with tempfile.TemporaryDirectory(prefix="runspindle-host-lifecycle-target-") as 
             source.write_text(text.replace(before, after))
             subprocess.run(
                 [
-                    "cargo", "clean", "--offline", "--locked",
-                    "-p", "runspindle-host", "--target-dir", str(dependency_target),
+                    "cargo",
+                    "clean",
+                    "--offline",
+                    "--locked",
+                    "-p",
+                    "runspindle-host",
+                    "--target-dir",
+                    str(dependency_target),
                 ],
                 cwd=target,
                 capture_output=True,
