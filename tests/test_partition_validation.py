@@ -98,6 +98,23 @@ class AggregateTests(unittest.TestCase):
             self.run_id,
         )
 
+    def test_packed_suite_cannot_substitute_its_siblings_receipt(self) -> None:
+        for first, second in (
+            ("mutation_1", "mutation_2"),
+            ("mutation_3", "mutation_4"),
+        ):
+            with self.subTest(group=first):
+                duplicate = self.receipts | {second: self.receipts[first]}
+                with self.assertRaisesRegex(ValueError, "stale or mismatched"):
+                    self.check(duplicate)
+                missing = dict(self.receipts)
+                del missing[second]
+                with self.assertRaisesRegex(ValueError, "missing partition"):
+                    self.check(missing)
+                cancelled = self.results | {first: "cancelled", second: "cancelled"}
+                with self.assertRaisesRegex(ValueError, "failed, cancelled"):
+                    self.check(results=cancelled)
+
     def test_complete_receipts(self) -> None:
         self.assertEqual(self.check()["status"], "passed")
 

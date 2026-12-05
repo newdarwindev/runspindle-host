@@ -47,7 +47,7 @@ for path in (root / ".github/workflows").glob("*.yml"):
     direct_host = (
         path.name == "validation.yml"
         and hashlib.sha256(path.read_bytes()).hexdigest()
-        == "08bf4dce3a28387897bf1c993acdd24cdd51dedc720abe48065db31be3c57fa6"
+        == "57742f77f158a17a8b4960b6cdd3be6002c370be5d344ea7c7eb574c20443bf7"
     )
     focused = {
         "host-ci.yml": "scaffold-structure",
