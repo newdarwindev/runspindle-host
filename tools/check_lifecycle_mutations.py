@@ -42,41 +42,59 @@ MUTATIONS = [
     ),
 ]
 observed = []
-for name, before, after, test in MUTATIONS:
-    with tempfile.TemporaryDirectory(prefix="runspindle-host-mutation-") as temporary:
-        target = Path(temporary)
-        shutil.copy2(ROOT / "Cargo.toml", target)
-        shutil.copy2(ROOT / "Cargo.lock", target)
-        shutil.copytree(ROOT / "src", target / "src")
-        (target / "tests").mkdir()
-        shutil.copy2(ROOT / "tests/lifecycle.rs", target / "tests/lifecycle.rs")
-        source = target / "src/lifecycle.rs"
-        text = source.read_text()
-        assert text.count(before) == 1, (name, "mutation anchor changed")
-        source.write_text(text.replace(before, after))
-        result = subprocess.run(
-            [
-                "cargo",
-                "test",
-                "--offline",
-                "--test",
-                "lifecycle",
-                test,
-                "--",
-                "--exact",
-            ],
-            cwd=target,
-            capture_output=True,
-            text=True,
-            timeout=60,
-            env=os.environ,
-        )
-        assert (
-            result.returncode != 0
-            and "test result: FAILED" in result.stdout
-            and "could not compile" not in result.stderr
-        ), (name, result.stdout, result.stderr)
-        observed.append({"mutation": name, "test": test, "detected": True})
+# Keep third-party compilation within this invocation only. Each case has its
+# own source copy and gets an explicit clean of every Host package output.
+with tempfile.TemporaryDirectory(prefix="runspindle-host-lifecycle-target-") as build:
+    dependency_target = Path(build) / "target"
+    for name, before, after, test in MUTATIONS:
+        with tempfile.TemporaryDirectory(prefix="runspindle-host-mutation-") as temporary:
+            target = Path(temporary)
+            shutil.copy2(ROOT / "Cargo.toml", target)
+            shutil.copy2(ROOT / "Cargo.lock", target)
+            shutil.copytree(ROOT / "src", target / "src")
+            (target / "tests").mkdir()
+            shutil.copy2(ROOT / "tests/lifecycle.rs", target / "tests/lifecycle.rs")
+            source = target / "src/lifecycle.rs"
+            text = source.read_text()
+            assert text.count(before) == 1, (name, "mutation anchor changed")
+            source.write_text(text.replace(before, after))
+            subprocess.run(
+                [
+                    "cargo", "clean", "--offline", "--locked",
+                    "-p", "runspindle-host", "--target-dir", str(dependency_target),
+                ],
+                cwd=target,
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=60,
+            )
+            result = subprocess.run(
+                [
+                    "cargo",
+                    "test",
+                    "--offline",
+                    "--locked",
+                    "--target-dir",
+                    str(dependency_target),
+                    "--test",
+                    "lifecycle",
+                    test,
+                    "--",
+                    "--exact",
+                ],
+                cwd=target,
+                capture_output=True,
+                text=True,
+                timeout=60,
+                env=os.environ,
+            )
+            assert (
+                result.returncode != 0
+                and "test result: FAILED" in result.stdout
+                and "could not compile" not in result.stderr
+            ), (name, result.stdout, result.stderr)
+            observed.append({"mutation": name, "test": test, "detected": True})
 print(
     json.dumps({"evidence_class": "component", "mutations": observed}, sort_keys=True)
 )
