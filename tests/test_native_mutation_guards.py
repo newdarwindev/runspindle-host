@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = """
 import importlib.util
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('checker', sys.argv[1])
@@ -17,8 +18,10 @@ if spec is None or spec.loader is None:
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
 result = SimpleNamespace(returncode=int(sys.argv[2]), stdout=sys.argv[3])
-with patch.object(checker.subprocess, 'run', return_value=result):
-    checker.main()
+target_path = lambda name: Path('/srv/builds/cargo/mutation-guard-tests') / name
+with patch.object(checker, 'cargo_target_path', target_path):
+    with patch.object(checker.subprocess, 'run', return_value=result):
+        checker.main()
 """
 
 
