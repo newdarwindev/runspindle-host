@@ -13,7 +13,7 @@ class CargoTargetTests(unittest.TestCase):
     def test_host_route_does_not_fall_back_if_volume_is_wrong(self) -> None:
         with (
             patch.dict(os.environ, {}, clear=True),
-            patch.object(cargo_target.subprocess, "run") as findmnt,
+            patch("tools.cargo_target.subprocess.run") as findmnt,
             patch.object(cargo_target, "guest_cargo_target_root") as guest,
         ):
             findmnt.return_value.returncode = 0
@@ -30,7 +30,7 @@ class CargoTargetTests(unittest.TestCase):
             with (
                 patch.dict(os.environ, {"CARGO_TARGET_DIR": str(target)}, clear=True),
                 patch.object(cargo_target, "BUILD_MOUNT", mount),
-                patch.object(cargo_target.subprocess, "run") as findmnt,
+                patch("tools.cargo_target.subprocess.run") as findmnt,
             ):
                 findmnt.return_value.returncode = 0
                 findmnt.return_value.stdout = cargo_target.EXPECTED_BUILD_UUID + "\n"
@@ -48,8 +48,8 @@ class CargoTargetTests(unittest.TestCase):
                 return_value=({"image": {}}, {}, "", ""),
             ),
             patch("tools.partition_validation.guest_identity", side_effect=ValueError),
-            patch.object(cargo_target.tempfile, "TemporaryDirectory") as allocate,
-            patch.object(cargo_target.subprocess, "run") as findmnt,
+            patch("tools.cargo_target.tempfile.TemporaryDirectory") as allocate,
+            patch("tools.cargo_target.subprocess.run") as findmnt,
             self.assertRaises(ValueError),
         ):
             cargo_target.cargo_target_root()
@@ -64,7 +64,7 @@ class CargoTargetTests(unittest.TestCase):
                 return_value=({"image": {}}, {}, "", ""),
             ),
             patch("tools.partition_validation.guest_identity"),
-            patch.object(cargo_target.tempfile, "TemporaryDirectory") as allocate,
+            patch("tools.cargo_target.tempfile.TemporaryDirectory") as allocate,
             self.assertRaisesRegex(RuntimeError, "bound CI guest run and source"),
         ):
             cargo_target.cargo_target_root()
@@ -99,7 +99,7 @@ class CargoTargetTests(unittest.TestCase):
                 patch.object(cargo_target, "GUEST_RUNNER_TEMP", runner_temp),
                 patch.object(cargo_target, "ROOT", checkout),
                 patch.object(cargo_target, "_guest_target", None),
-                patch.object(cargo_target.subprocess, "run") as findmnt,
+                patch("tools.cargo_target.subprocess.run") as findmnt,
             ):
                 root = cargo_target.cargo_target_root()
                 try:

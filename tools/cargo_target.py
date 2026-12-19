@@ -44,7 +44,6 @@ def guest_cargo_target_root() -> Path:
     return target
 
 
-
 def cargo_target_root() -> Path:
     if os.environ.get("GITHUB_ACTIONS") == "true":
         # The environment flag selects a route, but cannot authorize it.
