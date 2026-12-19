@@ -133,3 +133,16 @@ The sealed local receipt for all four runs has SHA-256
 Removing one negotiated method made the independent request transcript
 test fail. The receive regression also verifies that a peer which sends
 an omitted or unknown notification still closes the transport.
+
+## Host mutation Cargo storage
+
+The host-side helper requires the approved mounted build volume and rejects
+targets outside it. Ordinary Actions jobs use a disposable guest disk instead
+of the host mount. The guest path requires the existing image/instance and
+source/run checks, ignores the host target override, and uses a private
+temporary target under the verified runner workspace on the checkout filesystem. A failed guest binding does not fall back to host storage.
+
+Focused synthetic tests cover both routes, misbinding, missing run identity,
+and containment. They do not establish live Strix acceptance; the existing
+packed mutation partitions and exact aggregate still need to pass on the
+candidate commit with independently verified teardown.

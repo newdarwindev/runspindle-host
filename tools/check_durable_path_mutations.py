@@ -4,10 +4,13 @@
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.cargo_target import cargo_target_path  # noqa: E402
 
 
 def main() -> None:
@@ -48,7 +51,7 @@ def main() -> None:
                     "--test",
                     "durable_paths",
                     "--target-dir",
-                    str(ROOT / "target/durable-path-mutations"),
+                    str(cargo_target_path("mutations/durable-path")),
                 ],
                 cwd=root,
                 text=True,

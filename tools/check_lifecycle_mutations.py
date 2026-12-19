@@ -5,10 +5,14 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.cargo_target import cargo_target_root  # noqa: E402
+
 MUTATIONS = [
     (
         "blind_retry",
@@ -44,7 +48,9 @@ MUTATIONS = [
 observed = []
 # Keep third-party compilation within this invocation only. Each case has its
 # own source copy and gets an explicit clean of every Host package output.
-with tempfile.TemporaryDirectory(prefix="runspindle-host-lifecycle-target-") as build:
+with tempfile.TemporaryDirectory(
+    prefix="runspindle-host-lifecycle-target-", dir=cargo_target_root()
+) as build:
     dependency_target = Path(build) / "target"
     for name, before, after, test in MUTATIONS:
         with tempfile.TemporaryDirectory(
