@@ -67,3 +67,56 @@ Host must retain `Unknown` and must not issue another `thread/start` or infer
 success from a list match. Reassess only against an exact pinned protocol and
 an independently observed fresh-worker, one-start test after the native
 capability exists.
+
+## Offline schema review for [#48](https://github.com/newdarwindev/runspindle-host/issues/48)
+
+At Host base `d6afa38117a4594278976262be215543cc8dfbe1`, the
+[transport](../src/native.rs) still supplies no caller key on start and needs
+`threadId` on read. [Bridge discovery](../src/native_bridge.rs) exits before
+native I/O when that ID is missing. The [0.169.0 pin](native-protocol-pin.json)
+contains hashes only. A separate offline export with Codex CLI 0.180.0 on
+macOS on 2026-12-25 returned exit 1 from the checker. Three definitions
+changed against the pin (`ThreadStartParams`, `ThreadStartResponse` and
+`ThreadReadResponse`). `ThreadReadParams` still matched. Both responses
+return a thread ID, but only the read request accepts `threadId`. The
+checker found no shared candidate key. This observation qualifies neither
+the new CLI binary nor its source correspondence. The repository pin is
+unchanged.
+
+To reproduce with that installed CLI and a fresh local output directory,
+run `codex app-server generate-json-schema --out "$SCHEMA_DIR"` and pass
+the resulting directory to the checker.
+
+With an already available, non-experimental app-server JSON schema bundle
+in a trusted local directory, run these commands from the repository root.
+
+```sh
+python3 -B tools/check_native_lost_start.py /path/to/schema/json
+python3 -B -m unittest discover -s tests -p test_native_lost_start.py
+```
+
+The [checker](../tools/check_native_lost_start.py) compares the exact bytes of
+the four v2 `ThreadStart` and `ThreadRead` params and responses against the pin.
+It reads regular files up to 2 MiB each and never invokes Codex or fetches
+references. Exit 0 means matching hashes with no candidate. Exit 1 flags
+any byte change or candidate for review. Exit 2 means missing, malformed or
+unsupported input. **Native recovery stays blocked in every case.**
+
+A review candidate needs the same explicit string input (`operationId`,
+`idempotencyKey` or caller-supplied `threadId`) on both requests, with no
+other required fields beyond Host's existing settings. Both responses must
+require a string `thread.id`, inline or via a local `Thread` definition.
+An operation key alongside a still-required server ID cannot solve reply loss.
+This narrow check can miss other names, methods and schema shapes. Review
+the published contract separately for uniqueness, atomic acceptance and
+persistence across restart, including the ephemeral storage boundary.
+
+All 11 [synthetic tests](../tests/test_native_lost_start.py) passed on macOS
+27.2 arm64 with Python 3.15.2 and Python 3.13.18 in optimized mode. They
+cover digest drift, unusable and mismatched keys, incomplete identities,
+ambiguous JSON and invalid references. The separate Linux static quality
+run reported zero new diagnostics. The full macOS validation did not
+complete because the worker lacked Ruff, Cargo and `findmnt`. No generated
+upstream files were imported.
+No native session or restart probe ran for this check. The one-start
+observation above remains historical evidence.
